@@ -18,8 +18,6 @@ classDiagram
     Pago "0..*" --> "1" Alquiler : alquiler
     Penalidad "0..*" --> "1" Devolucion : devolucion
     Prenda "0..*" --> "1" Categoria : categoria
-    Produccion "0..*" --> "1" Prenda : prenda
-    Produccion "0..*" --> "1" Empleado : empleado
     Usuario "0..*" --> "1" Rol : rol
 ```
 
@@ -493,7 +491,6 @@ classDiagram
 | `telefono` | `String` |
 | `cargo` | `String` |
 | `estado` | `String` |
-| `producciones` | `List<Produccion>` |
 | `mantenimientos` | `List<Mantenimiento>` |
 | `alquileres` | `List<Alquiler>` |
 | `devoluciones` | `List<Devolucion>` |
@@ -816,7 +813,6 @@ classDiagram
 | `precioAlquiler` | `BigDecimal` |
 | `estado` | `String` |
 | `categoria` | `Categoria` |
-| `producciones` | `List<Produccion>` |
 | `mantenimientos` | `List<Mantenimiento>` |
 | `detallesAlquiler` | `List<DetalleAlquiler>` |
 
@@ -864,85 +860,6 @@ Sin campos ni métodos propios declarados.
 | `getRepo()` | `IGenericRepository<Prenda, Integer>` |
 
 ### IPrendaRepository
-
-Sin campos ni métodos propios declarados.
-
-## Módulo de Produccion
-
-```mermaid
-classDiagram
-    direction TB
-    class Produccion
-    class ProduccionDto
-    class ProduccionController
-    ProduccionController --> IProduccionService : service
-    ProduccionController ..> ProduccionDto
-    class IProduccionService
-    <<interface>> IProduccionService
-    IGenericService <|-- IProduccionService
-    class ProduccionService
-    GenericService <|-- ProduccionService
-    IProduccionService <|.. ProduccionService
-    ProduccionService --> IProduccionRepository : repo
-    class IProduccionRepository
-    <<interface>> IProduccionRepository
-    IGenericRepository <|-- IProduccionRepository
-```
-
-### Produccion
-
-| Campo | Tipo |
-|---|---|
-| `idProduccion` | `Integer` |
-| `fechaProduccion` | `LocalDate` |
-| `cantidad` | `int` |
-| `costoProduccion` | `BigDecimal` |
-| `descripcion` | `String` |
-| `prenda` | `Prenda` |
-| `empleado` | `Empleado` |
-
-### ProduccionDto
-
-| Campo | Tipo |
-|---|---|
-| `idProduccion` | `Integer` |
-| `fechaProduccion` | `LocalDate` |
-| `cantidad` | `int` |
-| `costoProduccion` | `BigDecimal` |
-| `descripcion` | `String` |
-| `idPrenda` | `Integer` |
-| `idEmpleado` | `Integer` |
-
-### ProduccionController
-
-| Campo | Tipo |
-|---|---|
-| `service` | `IProduccionService` |
-| `modelMapper` | `ModelMapper` |
-
-| Método declarado | Retorno |
-|---|---|
-| `findAll()` | `ResponseEntity<List<ProduccionDto>>` |
-| `findById(Integer id)` | `ResponseEntity<ProduccionDto>` |
-| `save(ProduccionDto produccion)` | `ResponseEntity<ProduccionDto>` |
-| `update(Integer id, ProduccionDto produccion)` | `ResponseEntity<ProduccionDto>` |
-| `deleteById(Integer id)` | `ResponseEntity<Void>` |
-
-### IProduccionService
-
-Sin campos ni métodos propios declarados.
-
-### ProduccionService
-
-| Campo | Tipo |
-|---|---|
-| `repo` | `IProduccionRepository` |
-
-| Método declarado | Retorno |
-|---|---|
-| `getRepo()` | `IGenericRepository<Produccion, Integer>` |
-
-### IProduccionRepository
 
 Sin campos ni métodos propios declarados.
 
@@ -1285,7 +1202,6 @@ classDiagram
 | `pagoMapper()` | `ModelMapper` |
 | `penalidadMapper()` | `ModelMapper` |
 | `prendaMapper()` | `ModelMapper` |
-| `produccionMapper()` | `ModelMapper` |
 | `rolMapper()` | `ModelMapper` |
 | `usuarioMapper()` | `ModelMapper` |
 | `reference(java.util.function.Supplier<E> constructor, java.util.function.BiConsumer<E, I> setter)` | `Converter<I, E>` |

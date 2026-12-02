@@ -36,8 +36,8 @@
         }
       }
     </nav>
-    <button mat-button class="settings" (click)="mobile.set(false); abrirConfiguracion()">
-      <mat-icon fontSet="material-symbols-outlined">settings</mat-icon>Configuración
+    <button mat-button class="settings" (click)="mobile.set(false); abrirPerfil()">
+      <mat-icon fontSet="material-symbols-outlined">person</mat-icon>Mi perfil
     </button>
   </aside>
   <main class="main-content">
@@ -59,44 +59,49 @@
       </nav>
       <div class="topbar-right">
         @if (auth.canWrite()) {
-        <div class="global-search">
-          <mat-form-field appearance="outline" subscriptSizing="dynamic"
-            ><mat-icon matPrefix fontSet="material-symbols-outlined">search</mat-icon
-            ><input
-              matInput
-              aria-label="Buscar página en el sistema"
-              placeholder="Buscar en el sistema…"
-              [value]="query()"
-              (input)="query.set($any($event.target).value)"
-          /></mat-form-field>
-          <span class="search-kbd" aria-hidden="true">Ctrl K</span>
-          @if (query()) {
-            <mat-card class="search-results">
+          <div class="global-search">
+            <mat-form-field appearance="outline" subscriptSizing="dynamic"
+              ><mat-icon matPrefix fontSet="material-symbols-outlined">search</mat-icon
+              ><input
+                matInput
+                #buscador
+                aria-label="Buscar página en el sistema"
+                placeholder="Buscar página"
+                [matAutocomplete]="paginas"
+                [value]="query()"
+                (input)="query.set($any($event.target).value)"
+            /></mat-form-field>
+            <mat-autocomplete
+              #paginas="matAutocomplete"
+              (optionSelected)="irAPagina($event.option.value, buscador)"
+            >
               @for (item of results(); track item.path) {
-                <a mat-button [routerLink]="item.path">{{ item.label }}</a>
+                <mat-option [value]="item.path">{{ item.label }}</mat-option>
               } @empty {
-                <p>No hay páginas coincidentes.</p>
+                <mat-option disabled>No hay páginas coincidentes.</mat-option>
               }
-            </mat-card>
-          }
-        </div>
-        <button mat-icon-button [matMenuTriggerFor]="notifications" aria-label="Notificaciones">
-          <mat-icon fontSet="material-symbols-outlined">notifications</mat-icon></button
-        ><mat-menu #notifications="matMenu"
-          ><a mat-menu-item routerLink="/devoluciones">Revisar devoluciones pendientes</a
-          ><a mat-menu-item routerLink="/pagos">Consultar pagos registrados</a></mat-menu
-        >
+            </mat-autocomplete>
+          </div>
+          <button mat-icon-button [matMenuTriggerFor]="notifications" aria-label="Notificaciones">
+            <mat-icon fontSet="material-symbols-outlined">notifications</mat-icon></button
+          ><mat-menu #notifications="matMenu"
+            ><a mat-menu-item routerLink="/devoluciones">Revisar devoluciones pendientes</a
+            ><a mat-menu-item routerLink="/pagos">Consultar pagos registrados</a></mat-menu
+          >
         }
-        <button mat-button [matMenuTriggerFor]="account" class="profile">
+        <button
+          mat-button
+          [matMenuTriggerFor]="account"
+          class="profile"
+          aria-label="Menú de cuenta"
+        >
           <span class="avatar">{{ auth.username().slice(0, 2) }}</span
           ><span class="profile-label"
             ><strong>{{ auth.username() }}</strong
-            ><small>{{
-              auth.isAdmin() ? 'Administrador' : 'Empleado'
-            }}</small></span
+            ><small>{{ rol() }}</small></span
           ><mat-icon fontSet="material-symbols-outlined">expand_more</mat-icon></button
         ><mat-menu #account="matMenu"
-          ><button mat-menu-item (click)="abrirConfiguracion()">Mi sesión</button
+          ><button mat-menu-item (click)="abrirPerfil()">Mi perfil</button
           ><button mat-menu-item (click)="auth.logout()">Cerrar sesión</button></mat-menu
         >
       </div>
@@ -112,33 +117,38 @@
     </section>
   </main>
 </div>
-@if (settings()) {
-  <ng-template appModal (closed)="settings.set(false)"
-    ><div class="modal">
-      <h2>Mi sesión</h2>
-      @if (!auth.isAdmin()) {
-        <p>
-          Empleado:
-          <strong>
-            @if (cargandoEmpleado()) {
-              Cargando...
-            } @else {
-              {{ empleadoNombre() || 'Nombre no disponible' }}
-            }
-          </strong>
-        </p>
-      }
-      <p>
-        Usuario: <strong>{{ auth.username() }}</strong>
-      </p>
-      <p>¡Gracias por tu esfuerzo! Cada buena atención hace la diferencia. ¡Sigue así!</p>
-      @if (errorEmpleado()) {
-        <p class="error-box" role="alert">{{ errorEmpleado() }}</p>
+@if (perfilAbierto()) {
+  <ng-template appModal etiquetaDialogo="Mi perfil" (closed)="cerrarPerfil()">
+    <div class="modal">
+      <h2>Mi perfil</h2>
+      <dl class="perfil-datos">
+        <div>
+          <dt>Usuario</dt>
+          <dd>{{ auth.username() }}</dd>
+        </div>
+        <div>
+          <dt>Rol</dt>
+          <dd>{{ rol() }}</dd>
+        </div>
+        @for (dato of datosPerfil(); track dato.etiqueta) {
+          @if (dato.valor) {
+            <div>
+              <dt>{{ dato.etiqueta }}</dt>
+              <dd>{{ dato.valor }}</dd>
+            </div>
+          }
+        }
+      </dl>
+      @if (cargandoPerfil()) {
+        <p role="status">Cargando datos del perfil…</p>
+      } @else if (errorPerfil()) {
+        <p class="error-box" role="alert">{{ errorPerfil() }}</p>
+        <button mat-button (click)="abrirPerfil()">Reintentar</button>
       }
       <div class="modal-actions">
         <button mat-button (click)="auth.logout()">Cerrar sesión</button
-        ><button mat-flat-button (click)="settings.set(false)">Salir</button>
+        ><button mat-flat-button (click)="cerrarPerfil()">Cerrar perfil</button>
       </div>
-    </div></ng-template
-  >
+    </div>
+  </ng-template>
 }

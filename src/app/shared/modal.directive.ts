@@ -2,6 +2,7 @@ import {
   AfterViewInit,
   Directive,
   inject,
+  input,
   OnDestroy,
   output,
   TemplateRef,
@@ -11,6 +12,7 @@ import { MatDialog, MatDialogRef } from '@angular/material/dialog';
 @Directive({ selector: 'ng-template[appModal]', standalone: true })
 export class ModalDirective implements AfterViewInit, OnDestroy {
   readonly closed = output<void>();
+  readonly etiquetaDialogo = input('Formulario de gestión');
   private readonly template = inject(TemplateRef<unknown>);
   private readonly dialog = inject(MatDialog);
   private readonly container = inject(ViewContainerRef);
@@ -27,7 +29,7 @@ export class ModalDirective implements AfterViewInit, OnDestroy {
         autoFocus: 'first-tabbable',
         restoreFocus: true,
         panelClass: 'lucy-dialog',
-        ariaLabel: 'Formulario de gestion',
+        ariaLabel: this.etiquetaDialogo(),
       });
       this.ref.afterClosed().subscribe(() => {
         if (!this.destroyed) this.closed.emit();

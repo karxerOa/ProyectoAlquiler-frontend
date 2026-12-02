@@ -89,6 +89,8 @@ app-selector-referencia {
   --sidebar: #fff;
   --line: #D6E0EE;
   --serif: 'DM Sans', 'Segoe UI', Arial, sans-serif;
+  --font-title: Baskerville, Georgia, serif;
+  --font-subtitle: var(--serif);
   --mat-sys-primary: #1D4ED8;
   --mat-sys-on-primary: #fff;
   --mat-sys-surface: #fff;
@@ -171,6 +173,15 @@ a.mat-mdc-unelevated-button {
   font-size: 12px;
 }
 h1, h2, h3 { color: var(--navy); }
+h1, mat-card-title.mat-mdc-card-title, .modal h2, .lucy-dialog h2 {
+  font-family: var(--font-title);
+}
+h2, h3, h4, h5, h6, mat-card-subtitle.mat-mdc-card-subtitle {
+  font-family: var(--font-subtitle);
+}
+.page-header p:not(.eyebrow) {
+  font-family: var(--font-subtitle);
+}
 button:disabled { cursor: not-allowed; }
 a { color: var(--plum); }
 .table-container { min-width: 0; max-width: 100%; overflow-x: auto; }

@@ -52,12 +52,6 @@ export const routes: Routes = [
           import('./pages/categoria/categoria.component').then((m) => m.CategoriaComponent),
       },
       {
-        path: 'producciones',
-        data: { admin: true },
-        loadComponent: () =>
-          import('./pages/produccion/produccion.component').then((m) => m.ProduccionComponent),
-      },
-      {
         path: 'alquileres/nuevo',
         loadComponent: () =>
           import('./pages/alquiler/alquiler-wizard.component').then(

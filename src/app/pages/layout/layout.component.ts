@@ -1,14 +1,18 @@
 import { Component, computed, inject, signal } from '@angular/core';
 import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { filter } from 'rxjs';
+import { filter, map, Subscription } from 'rxjs';
 import { ReferenciasService } from '../../services/referencias.service';
 import { AuthService } from '../../services/auth.service';
 import { EmpleadoService } from '../../services/empleado.service';
 import { HttpErrorResponse } from '@angular/common/http';
+import { MatAutocompleteModule } from '@angular/material/autocomplete';
 import { MATERIAL } from '../../shared/material';
+import { UsuarioService } from '../../services/usuario.service';
+import { normalizar } from '../../model/catalogo';
+
 @Component({
-  imports: [...MATERIAL, RouterLink, RouterLinkActive, RouterOutlet],
+  imports: [...MATERIAL, MatAutocompleteModule, RouterLink, RouterLinkActive, RouterOutlet],
   selector: 'app-layout',
   standalone: true,
   providers: [ReferenciasService],
@@ -19,13 +23,16 @@ export class LayoutComponent {
   readonly ref = inject(ReferenciasService);
   readonly auth = inject(AuthService);
   private readonly empleadoService = inject(EmpleadoService);
+  private readonly usuarioService = inject(UsuarioService);
   private readonly router = inject(Router);
   readonly mobile = signal(false);
   readonly query = signal('');
-  readonly settings = signal(false);
-  readonly empleadoNombre = signal('');
-  readonly cargandoEmpleado = signal(false);
-  readonly errorEmpleado = signal('');
+  readonly perfilAbierto = signal(false);
+  readonly datosPerfil = signal<{ etiqueta: string; valor: string }[]>([]);
+  readonly cargandoPerfil = signal(false);
+  readonly errorPerfil = signal('');
+  readonly rol = computed(() => (this.auth.isAdmin() ? 'Administrador' : 'Empleado'));
+  private consultaPerfil?: Subscription;
   readonly current = signal(this.router.url);
   private readonly empleadoPaths = new Set([
     '/resumen',
@@ -70,18 +77,16 @@ export class LayoutComponent {
         { label: 'Pagos', path: '/pagos', icon: 'payments' },
         { label: 'Penalidades', path: '/penalidades', icon: 'warning' },
         { label: 'Mantenimientos', path: '/mantenimientos', icon: 'build' },
-        { label: 'Producción', path: '/producciones', icon: 'precision_manufacturing' },
       ],
     },
   ];
   readonly links = computed(() => this.groups.flatMap((g) => g.items));
-  readonly results = computed(() =>
-    this.query().trim()
-      ? this.links().filter(
-          (x) => this.visible(x.path) && x.label.toLowerCase().includes(this.query().toLowerCase()),
-        )
-      : [],
-  );
+  readonly results = computed(() => {
+    const query = normalizar(this.query());
+    return this.links().filter(
+      (item) => this.visible(item.path) && normalizar(item.label).includes(query),
+    );
+  });
   readonly title = computed(() =>
     this.current().startsWith('/alquileres/nuevo')
       ? 'Nuevo alquiler'
@@ -93,27 +98,73 @@ export class LayoutComponent {
   hasVisibleItems(items: { path: string }[]): boolean {
     return items.some((item) => this.visible(item.path));
   }
-  abrirConfiguracion(): void {
-    this.settings.set(true);
-    this.empleadoNombre.set('');
-    this.errorEmpleado.set('');
-    if (this.auth.isAdmin()) return;
+  irAPagina(ruta: string, campo: HTMLInputElement): void {
+    this.query.set('');
+    campo.value = '';
+    void this.router.navigateByUrl(ruta);
+  }
 
-    this.cargandoEmpleado.set(true);
-    this.empleadoService.findMe().subscribe({
-      next: (empleado) => {
-        this.empleadoNombre.set(`${empleado.nombres} ${empleado.apellidos}`.trim());
-        this.cargandoEmpleado.set(false);
+  abrirPerfil(): void {
+    this.consultaPerfil?.unsubscribe();
+    this.perfilAbierto.set(true);
+    this.datosPerfil.set([]);
+    this.errorPerfil.set('');
+    this.cargandoPerfil.set(true);
+
+    const esAdmin = this.auth.isAdmin();
+    const username = this.auth.username();
+    const consulta = esAdmin
+      ? this.usuarioService.findAll().pipe(
+          map((usuarios) => {
+            const usuario = usuarios.find((cuenta) => cuenta.username === username);
+            return usuario
+              ? [
+                  {
+                    etiqueta: 'Estado de la cuenta',
+                    valor: usuario.enabled ? 'Activa' : 'Inactiva',
+                  },
+                ]
+              : [];
+          }),
+        )
+      : this.empleadoService.findMe().pipe(
+          map((empleado) => [
+            {
+              etiqueta: 'Nombre completo',
+              valor: `${empleado.nombres} ${empleado.apellidos}`.trim(),
+            },
+            { etiqueta: 'DNI', valor: empleado.dni },
+            { etiqueta: 'Teléfono', valor: empleado.telefono },
+            { etiqueta: 'Cargo', valor: empleado.cargo },
+            { etiqueta: 'Estado de la ficha', valor: empleado.estado },
+          ]),
+        );
+
+    this.consultaPerfil = consulta.subscribe({
+      next: (datos) => {
+        this.datosPerfil.set(datos);
+        if (!datos.length)
+          this.errorPerfil.set('No se encontró la cuenta en el registro de usuarios.');
+        this.cargandoPerfil.set(false);
       },
       error: (error: HttpErrorResponse) => {
-        this.errorEmpleado.set(
-          error.status === 404
+        this.errorPerfil.set(
+          !esAdmin && error.status === 404
             ? 'No se encontró una ficha de empleado vinculada a esta cuenta.'
-            : 'No se pudo cargar el nombre del empleado. Intenta abrir esta sección nuevamente.',
+            : 'No se pudieron cargar los datos del perfil.',
         );
-        this.cargandoEmpleado.set(false);
+        this.cargandoPerfil.set(false);
       },
     });
+  }
+
+  cerrarPerfil(): void {
+    this.consultaPerfil?.unsubscribe();
+    this.perfilAbierto.set(false);
+  }
+
+  ngOnDestroy(): void {
+    this.consultaPerfil?.unsubscribe();
   }
   constructor() {
     if (this.auth.canWrite()) this.ref.cargar();

@@ -23,7 +23,7 @@
 |---|---|---|
 | `Cliente` | `alquileres` | El historial se consulta y filtra por la relación del alquiler, sin duplicar la colección en cada cliente. |
 | `Categoria` | `prendas` | La colección anidada no se utilizaba; el catálogo ya relaciona cada prenda con su categoría. |
-| `Empleado` | `producciones`, `mantenimientos`, `alquileres`, `devoluciones` | Colecciones expandidas sin uso en las pantallas; las relaciones ya pertenecen a sus registros. |
+| `Empleado` | `mantenimientos`, `alquileres`, `devoluciones` | Colecciones expandidas sin uso en las pantallas; las relaciones ya pertenecen a sus registros. |
 | `Usuario` | `password` en el modelo de lectura | La contraseña solo pertenece a los datos de creación/cambio; no debe formar parte del modelo que utiliza la lista de usuarios. |
 
 También se retiran del formulario independiente los campos para introducir manualmente la relación alquiler–prenda: el alquiler se obtiene de la ficha abierta y la prenda se selecciona por nombre. Se eliminó la búsqueda de cliente por nombre redundante en Nuevo alquiler, sustituida por el DNI con nombre resuelto.
